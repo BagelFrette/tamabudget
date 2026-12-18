@@ -264,13 +264,13 @@ return header('QUOTAS','Change un montant, c’est enregistré tout de suite.')+
 function vAdd(){const d=draft,sel=d.parts.map(p=>p.cat),tot=parseAmt(d.total);const sum=d.parts.reduce((a,p)=>a+(parseAmt(p.amt)||0),0);const rest=isFinite(tot)?Math.round((tot-sum)*100)/100:NaN;
 const tiles=allCats().map(c=>`<button data-cat="${esc(c.id)}" aria-pressed="${sel.includes(c.id)}">${picon(c.id,26)}<span>${esc(SHORT[c.id]||c.name)}</span></button>`).join('');
 const splits=d.parts.length>1?d.parts.map((p,i)=>`<div class="split">${picon(p.cat,20)}<span>${esc(catName(p.cat))}</span><input id="part${i}" data-part="${i}" inputmode="decimal" value="${esc(p.amt)}" aria-label="Montant ${esc(catName(p.cat))}"></div>`).join(''):'';
-return `<div class="top"><div style="display:flex;align-items:center;gap:10px"><button class="iconbtn" id="cancelAdd" aria-label="Annuler">${ic('x')}</button><span class="tag">NOUVEAU PAIEMENT</span></div></div>`+
+return `<div class="top"><div style="display:flex;align-items:center;gap:10px"><button class="iconbtn" id="cancelAdd" aria-label="Annuler">${ic('x')}</button><span class="tag">${d.editId?'MODIFIER':'NOUVEAU PAIEMENT'}</span></div></div>`+
 `<div class="photo" style="margin-top:18px">${d.photo?`<img class="thumb" src="${d.photo}" alt="Photo du reçu">`:`<div class="thumb">${ic('cam',26)}</div>`}<div style="flex:1"><button class="btn alt" id="takePhoto" style="margin:0">${d.photo?'Reprendre la photo':'Photographier le reçu'}</button><div class="hint">Facultatif · la photo sert de preuve</div></div></div>`+
 `<div class="field"><label for="amt">Montant total</label><input id="amt" class="inp amt" inputmode="decimal" placeholder="0,00" value="${esc(d.total)}" autocomplete="off"></div>`+
 `<div class="field"><span class="lbl">Poste · touche-en 2 pour répartir</span><div class="tiles">${tiles}</div>${splits}<div id="rest"></div></div>`+
 `<div class="field"><label for="pdate">Date</label><input id="pdate" type="date" class="inp" value="${d.date}" max="${ymd(today())}"></div>`+
 `<div class="field"><label for="pnote">Note (facultatif)</label><input id="pnote" class="inp" maxlength="60" placeholder="Ex. Metro" value="${esc(d.note)}"></div>`+
-`<div id="prev"></div><div class="err" id="addErr" role="alert"></div><div class="savebar"><button class="btn" id="saveAdd" style="margin-top:0">Ajouter le paiement</button></div>`}
+`<div id="prev"></div><div class="err" id="addErr" role="alert"></div><div class="savebar"><button class="btn" id="saveAdd" style="margin-top:0">${d.editId?'Enregistrer les changements':'Ajouter le paiement'}</button></div>`}
 function updDyn(){if(screen!=='add'||!draft)return;const d=draft,tot=parseAmt(d.total),sum=d.parts.reduce((a,p)=>a+(parseAmt(p.amt)||0),0),rest=isFinite(tot)?Math.round((tot-sum)*100)/100:NaN;
 const r=$('rest');if(r)r.innerHTML=d.parts.length>1?`<div class="hint" style="font-weight:600;color:${rest===0?'var(--ok)':'var(--pink)'}">Reste à répartir : ${isFinite(rest)?money(rest):'—'}</div>`:'';
 let prev='';if(isFinite(tot)&&tot>0&&d.parts.length&&(d.parts.length<2||rest===0)){const fake={id:'_',date:d.date,parts:partsFrom(d,tot)};S.pays.push(fake);const w=weekData(monday(pd(d.date)),today());S.pays.pop();prev=lcd({...w,why:`Après ce paiement : ${money(w.total)} sur ${money(w.budget)} cette semaine-là.`},false)}
@@ -342,7 +342,7 @@ if(b.dataset.tab){if(b.dataset.tab==='week')weekOff=0;return go(b.dataset.tab)}
 if(b.id==='nightBtn'){S.night=!S.night;save();return render()}
 if(b.id==='fab'){draft=newDraft();return go('add')}
 if(b.id==='goBackup')return go('quotas');
-if(b.id==='cancelAdd'){draft=null;return go('home')}
+if(b.id==='cancelAdd'){const bk=draft&&draft.back;draft=null;return go(bk||'home')}
 if(b.id==='takePhoto')return $('photoIn').click();
 if(b.dataset.cat){const c=b.dataset.cat,i=draft.parts.findIndex(p=>p.cat===c);
 if(i>=0)draft.parts.splice(i,1);else{if(draft.parts.length>=3)draft.parts.shift();draft.parts.push({cat:c,amt:''})}
@@ -380,14 +380,18 @@ async function saveAdd(){const d=draft,tot=parseAmt(d.total),err=$('addErr');
 if(!isFinite(tot)||tot<=0){err.textContent='Entre le montant total.';return $('amt').focus()}
 if(!d.parts.length){err.textContent='Choisis au moins un poste.';return}
 const parts=partsFrom(d,tot);if(d.parts.length>1){const s=Math.round(parts.reduce((a,p)=>a+p.amt,0)*100)/100;if(Math.abs(s-tot)>.009){err.textContent='La répartition ne fait pas le total.';return}}
-const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const p={id,date:d.date,ts:Date.now(),total:tot,note:d.note.trim().slice(0,60),photo:!!d.photo,parts:parts.filter(x=>x.amt>0)};
-if(d.photo)await putPhoto(id,d.photo);S.pays.push(p);await save();draft=null;go('home');toast(`${money(tot)} ajouté`)}
+const old=d.editId&&S.pays.find(x=>x.id===d.editId);
+const id=old?old.id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const p={id,date:d.date,ts:old?old.ts:Date.now(),total:tot,note:d.note.trim().slice(0,60),photo:!!d.photo||!!(old&&old.photo),parts:parts.filter(x=>x.amt>0)};
+if(d.photo)await putPhoto(id,d.photo);
+if(old)S.pays=S.pays.map(x=>x.id===id?p:x);else S.pays.push(p);
+await save();const bk=d.back;draft=null;go(old?(bk||'week'):'home');toast(old?'Paiement modifié':`${money(tot)} ajouté`)}
 async function openPay(id){const p=S.pays.find(x=>x.id===id);if(!p)return;let ph=p.photo?await getPhoto(id):null;if(ph&&!PHOTO_RE.test(ph))ph=null;
 const sh=document.createElement('div');sh.className='sheet';sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Détail du paiement"><div class="top"><span class="tag">${money(p.total)}</span><button class="iconbtn" data-close aria-label="Fermer">${ic('x')}</button></div>
 <p style="color:var(--sub);font-size:14px">${fmtD(pd(p.date))} ${pd(p.date).getFullYear()}${p.note?' · '+esc(p.note):''}</p>${p.parts.map(x=>`<div class="row">${picon(x.cat,20)}<span class="grow">${esc(catName(x.cat))}</span><b>${money(x.amt)}</b></div>`).join('')}
-${ph?`<img src="${ph}" alt="Photo du reçu">`:p.photo?'<p class="hint">Photo introuvable sur ce téléphone.</p>':''}<button class="btn alt" data-del>Supprimer ce paiement</button><div data-confirm hidden><p style="font-size:14px;font-weight:600">Supprimer ${money(p.total)} définitivement ?</p><button class="btn danger" data-yes>Oui, supprimer</button><button class="btn alt" data-close>Garder</button></div></div>`;
+${ph?`<img src="${ph}" alt="Photo du reçu">`:p.photo?'<p class="hint">Photo introuvable sur ce téléphone.</p>':''}<button class="btn" data-edit>Modifier ou répartir</button><button class="btn alt" data-del>Supprimer ce paiement</button><div data-confirm hidden><p style="font-size:14px;font-weight:600">Supprimer ${money(p.total)} définitivement ?</p><button class="btn danger" data-yes>Oui, supprimer</button><button class="btn alt" data-close>Garder</button></div></div>`;
 sh.addEventListener('click',async e=>{if(e.target===sh||e.target.closest('[data-close]'))return sh.remove();
+if(e.target.closest('[data-edit]')){const f=(n=>(Math.round(n*100)%100?n.toFixed(2):String(Math.round(n))).replace('.',','));draft={editId:p.id,back:screen,total:f(p.total),parts:p.parts.map(x=>({cat:x.cat,amt:p.parts.length>1?f(x.amt):''})),date:p.date,note:p.note||'',photo:ph,photoWas:!!ph};sh.remove();return go('add')}
 if(e.target.closest('[data-del]')){sh.querySelector('[data-confirm]').hidden=false;e.target.closest('[data-del]').hidden=true}
 if(e.target.closest('[data-yes]')){S.pays=S.pays.filter(x=>x.id!==id);await delPhoto(id);await save();sh.remove();render();toast('Paiement supprimé')}});
 document.body.appendChild(sh);sh.querySelector('[data-close]').focus()}
