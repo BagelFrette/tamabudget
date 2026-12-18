@@ -74,7 +74,10 @@ h2 span{font-weight:400;color:var(--sub)}
 .pay b{white-space:nowrap}
 .field{display:flex;flex-direction:column;gap:6px;margin-top:16px}
 .field label,.lbl{font-size:13px;color:var(--sub);font-weight:600}
-.inp{font-size:16px;border:3px solid var(--edge);background:var(--tile);padding:11px 12px;width:100%;color:var(--ink)}
+.inp{font-size:16px;border:3px solid var(--edge);background:var(--tile);padding:11px 12px;width:100%;max-width:100%;color:var(--ink);border-radius:0}
+input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;min-height:50px;line-height:1.3;text-align:left}
+input[type=date].inp::-webkit-date-and-time-value{text-align:left}
+.field{max-width:100%}
 .inp.amt{font-family:'Press Start 2P',monospace;font-size:18px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .tiles button{background:var(--tile);border:3px solid var(--edge);padding:9px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;font-weight:600;min-height:70px}
@@ -136,7 +139,7 @@ const NAVY='#140080',SAL='#FF9580',CR='#FFF9E6';
 const DEFAULT_Q={weekly:[{id:'epicerie',name:'Épicerie',amt:0},{id:'restos',name:'Restos, cafés, livraison',amt:0},{id:'essence',name:'Essence',amt:0},{id:'shopping',name:'Shopping autre',amt:0},{id:'parking',name:'Parking',amt:0}],
 cyclic:[{id:'menage',name:'Ménage',amt:0,weeks:2},{id:'cils',name:'Cils',amt:0,weeks:3},{id:'coiffeur',name:'Coiffeur',amt:0,weeks:6},{id:'croquettes',name:'Croquettes chat',amt:0,weeks:8}]};
 const SHORT={epicerie:'Épicerie',restos:'Restos',essence:'Essence',shopping:'Shopping',parking:'Parking',menage:'Ménage',cils:'Cils',coiffeur:'Coiffeur',croquettes:'Croquettes'};
-const MOODS={rayonnant:{l:'RAYONNANTE',h:5},content:{l:'CONTENTE',h:4},neutre:{l:'NEUTRE',h:3},inquiet:{l:'INQUIÈTE',h:2},malade:{l:'MALADE',h:1}};
+const MOODS={rayonnant:{l:'RAYONNANTE',h:5},content:{l:'CONTENTE',h:4},neutre:{l:'NEUTRE',h:3},inquiet:{l:'INQUIETE',h:2},malade:{l:'MALADE',h:1}};
 let S={v:1,quotas:JSON.parse(JSON.stringify(DEFAULT_Q)),qhist:[],pays:[],night:false,lastBackup:null};
 let screen='home',weekOff=0,draft=null,stored=true,idb=null,anim=null,frame=0;
 const $=id=>document.getElementById(id);
@@ -250,7 +253,7 @@ const weeks=[];for(let d=new Date(cur);d>=first;d=addDays(d,-7))weeks.push(weekD
 const done=weeks.filter(w=>w.done);const cnt={rayonnant:0,content:0,neutre:0,inquiet:0,malade:0};done.forEach(w=>cnt[w.mood]++);
 const avg=done.length?done.reduce((a,w)=>a+w.total,0)/done.length:0;
 const lab={rayonnant:'Rayonnante',content:'Contente',neutre:'Neutre',inquiet:'Inquiète',malade:'Malade'};
-return header('RÉCAP',`Humeur de fin de semaine · ${done.length} semaine${done.length>1?'s':''} terminée${done.length>1?'s':''}`)+
+return header('RECAP',`Humeur de fin de semaine · ${done.length} semaine${done.length>1?'s':''} terminée${done.length>1?'s':''}`)+
 `<section class="counts">${Object.keys(cnt).map(m=>`<div>${sprite(m,40)}<span class="px" style="font-size:12px">${cnt[m]}</span><span>${lab[m]}</span></div>`).join('')}</section>`+
 (done.length?`<div class="row" style="margin-top:16px"><span class="grow" style="color:var(--sub)">Moyenne par semaine</span><b>${money(avg)} sur ${money(done[0].budget)}</b></div>`:`<p class="empty">Ta première humeur de fin de semaine arrive dimanche soir.</p>`)+
 weeks.map((w,i)=>`<button class="pay" data-week="${i}">${sprite(w.mood,32,0,'minisp')}<span style="flex:1"><b style="font-weight:700">S${weekNum(w.start)}</b> <span style="color:var(--sub)">· ${fmtD(w.start)}–${fmtD(w.end)}</span><small style="display:block;color:var(--sub);font-size:12px">${money(w.total)} · ${w.done?Math.round(w.pct*100)+' %':'en cours'}</small></span><span class="minitag">${MOODS[w.mood].l}</span></button>`).join('')}
@@ -273,7 +276,7 @@ return `<div class="top"><div style="display:flex;align-items:center;gap:10px"><
 `<div id="prev"></div><div class="err" id="addErr" role="alert"></div><div class="savebar"><button class="btn" id="saveAdd" style="margin-top:0">${d.editId?'Enregistrer les changements':'Ajouter le paiement'}</button></div>`}
 function updDyn(){if(screen!=='add'||!draft)return;const d=draft,tot=parseAmt(d.total),sum=d.parts.reduce((a,p)=>a+(parseAmt(p.amt)||0),0),rest=isFinite(tot)?Math.round((tot-sum)*100)/100:NaN;
 const r=$('rest');if(r)r.innerHTML=d.parts.length>1?`<div class="hint" style="font-weight:600;color:${rest===0?'var(--ok)':'var(--pink)'}">Reste à répartir : ${isFinite(rest)?money(rest):'—'}</div>`:'';
-let prev='';if(isFinite(tot)&&tot>0&&d.parts.length&&(d.parts.length<2||rest===0)){const fake={id:'_',date:d.date,parts:partsFrom(d,tot)};S.pays.push(fake);const w=weekData(monday(pd(d.date)),today());S.pays.pop();prev=lcd({...w,why:`Après ce paiement : ${money(w.total)} sur ${money(w.budget)} cette semaine-là.`},false)}
+let prev='';if(isFinite(tot)&&tot>0&&d.parts.length&&(d.parts.length<2||rest===0)){const fake={id:'_',date:d.date,parts:partsFrom(d,tot)};const keep=S.pays;S.pays=keep.filter(x=>x.id!==d.editId).concat([fake]);const w=weekData(monday(pd(d.date)),today());S.pays=keep;prev=lcd({...w,why:`Après ce paiement : ${money(w.total)} sur ${money(w.budget)} cette semaine-là.`},false)}
 const p=$('prev');if(p)p.innerHTML=prev}
 function partsFrom(d,tot){if(d.parts.length===1)return[{cat:d.parts[0].cat,amt:tot}];return d.parts.map(p=>({cat:p.cat,amt:parseAmt(p.amt)||0}))}
 
@@ -299,7 +302,7 @@ if(tax.poste&&c.total>0){const t0=today();S.pays.push({id:'_',date:ymd(t0),parts
 const q=S.quotas.weekly.find(x=>x.id===tax.poste),left=r2(q.amt-w.by[tax.poste]);
 h+=lcd({...w,why:left>=0?`${SHORT[tax.poste]} : il te resterait ${money(left)} cette semaine.`:`${SHORT[tax.poste]} dépassé de ${money(-left)} cette semaine.`},false)}
 el.innerHTML=h;const tt=$('taxTotal');if(tt)tt.textContent=money(c.total)}
-function receiptSheet(){const sh=document.createElement('div');sh.className='sheet';sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Lire mon reçu"><div class="top"><span class="tag">LIRE MON REÇU</span><button class="iconbtn" data-close aria-label="Fermer">${ic('x')}</button></div>
+function receiptSheet(){const sh=document.createElement('div');sh.className='sheet';sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Lire mon reçu"><div class="top"><span class="tag">LIRE MON RECU</span><button class="iconbtn" data-close aria-label="Fermer">${ic('x')}</button></div>
 <p style="font-size:14px">La lettre à droite du prix dit quelle taxe a été appliquée. La légende exacte est en bas de chaque reçu.</p>
 <div class="receipt"><div><span>POMMES</span><span>4,29</span></div><div><span>CHIPS NATURE</span><span>3,99<em>FP</em></span></div><div><span>PAPIER TOIL. 12</span><span>12,99<em>F</em></span></div><div><span>LAIT 2L</span><span>5,49</span></div></div>
 <p style="font-size:13px;line-height:1.6"><b>Rien</b> : aucune taxe<br><b>F</b> : TPS (fédérale) seulement<br><b>FP</b> : TPS + TVQ (provinciale)</p>
@@ -312,7 +315,7 @@ sh.addEventListener('click',e=>{if(e.target===sh||e.target.closest('[data-close]
 function vAide(){const tw=S.quotas.weekly.reduce((a,c)=>a+(+c.amt||0),0);
 const MD=[['rayonnant','Moins de 70 % de ton rythme du jour.'],['content','Entre 70 et 90 % de ton rythme.'],['neutre','Entre 90 et 100 % : tu frôles ton rythme.'],['inquiet','Au-dessus de ton rythme, ou un poste a dépassé son quota.'],['malade',`Budget de la semaine (${money(tw)}) dépassé.`]];
 const steps=[['Ajoute chaque paiement','Photo du reçu si tu veux, montant tapé à la main, poste choisi.'],['Une jauge par semaine',`Du lundi au dimanche : épicerie, restos, essence, shopping, parking. ${money(tw)} en tout.`],['Ta Tama suit ton rythme','Chaque jour, elle compare ce que tu as dépensé à ce que tu devrais avoir dépensé à ce jour. Lundi et mardi, tu as la marge d’un mercredi pour la grosse épicerie.'],['Dimanche soir, c’est figé','L’humeur de la semaine part dans le Récap. Lundi, tout repart à zéro.']];
-return `<div class="top"><span class="tag">COMMENT ÇA MARCHE</span><button class="iconbtn" id="closeHelp" aria-label="Fermer">${ic('x')}</button></div>
+return `<div class="top"><span class="tag">COMMENT CA MARCHE</span><button class="iconbtn" id="closeHelp" aria-label="Fermer">${ic('x')}</button></div>
 <section class="lcd">${sprite('content',64)}<p style="margin:0"><b>Ta Tama vit de ton budget.</b> Plus tu restes sous ton rythme, mieux elle se porte.</p></section>
 <div class="steps">${steps.map(([t,d],i)=>`<div><b class="n">${i+1}</b><span><b style="font-size:15px">${t}</b><br><span style="font-size:14px">${d}</span></span></div>`).join('')}</div>
 <h2>Ses 5 humeurs</h2>${MD.map(([m,d])=>`<div class="row">${sprite(m,40,0,'minisp')}<span class="grow"><span class="minitag">${MOODS[m].l}</span> <span style="display:inline-flex;gap:2px;vertical-align:middle">${[0,1,2,3,4].map(i=>heart(i<MOODS[m].h)).join('')}</span><small style="font-size:13px;margin-top:4px;color:var(--ink)">${d}</small></span></div>`).join('')}
