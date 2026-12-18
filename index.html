@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TamaBudget</title>
-<meta name="claude:search" content="Application mobile de suivi de dépenses hebdomadaires, avec calculateur de taxes TPS et TVQ, avec un petit personnage en pixel art façon Tamagotchi dont l'humeur reflète le budget. On ajoute chaque paiement avec une photo du reçu et un montant saisi à la main, réparti par poste. On voit la semaine, un récap des humeurs et les quotas. Style rétro pixel, jaune, turquoise et rose, avec un mode nuit.">
+<meta name="claude:search" content="Application mobile de suivi de dépenses hebdomadaires, avec calculateur de taxes TPS et TVQ, avec une petite Tama en pixel art façon Tamagotchi dont l'humeur reflète le budget. On ajoute chaque paiement avec une photo du reçu et un montant saisi à la main, réparti par poste. On voit la semaine, un récap des humeurs et les quotas. Style rétro pixel, jaune, turquoise et rose, avec un mode nuit.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -136,7 +136,7 @@ const NAVY='#140080',SAL='#FF9580',CR='#FFF9E6';
 const DEFAULT_Q={weekly:[{id:'epicerie',name:'Épicerie',amt:0},{id:'restos',name:'Restos, cafés, livraison',amt:0},{id:'essence',name:'Essence',amt:0},{id:'shopping',name:'Shopping autre',amt:0},{id:'parking',name:'Parking',amt:0}],
 cyclic:[{id:'menage',name:'Ménage',amt:0,weeks:2},{id:'cils',name:'Cils',amt:0,weeks:3},{id:'coiffeur',name:'Coiffeur',amt:0,weeks:6},{id:'croquettes',name:'Croquettes chat',amt:0,weeks:8}]};
 const SHORT={epicerie:'Épicerie',restos:'Restos',essence:'Essence',shopping:'Shopping',parking:'Parking',menage:'Ménage',cils:'Cils',coiffeur:'Coiffeur',croquettes:'Croquettes'};
-const MOODS={rayonnant:{l:'RAYONNANT',h:5},content:{l:'CONTENT',h:4},neutre:{l:'NEUTRE',h:3},inquiet:{l:'INQUIET',h:2},malade:{l:'MALADE',h:1}};
+const MOODS={rayonnant:{l:'RAYONNANTE',h:5},content:{l:'CONTENTE',h:4},neutre:{l:'NEUTRE',h:3},inquiet:{l:'INQUIÈTE',h:2},malade:{l:'MALADE',h:1}};
 let S={v:1,quotas:JSON.parse(JSON.stringify(DEFAULT_Q)),qhist:[],pays:[],night:false,lastBackup:null};
 let screen='home',weekOff=0,draft=null,stored=true,idb=null,anim=null,frame=0;
 const $=id=>document.getElementById(id);
@@ -203,7 +203,7 @@ let mood,why='';const over=wk.filter(c=>by[c.id]>c.amt);const r=pace?total/pace:
 if(total>budget){mood='malade';why=`Budget de la semaine dépassé de ${money(total-budget)}.`}
 else if(over.length){mood='inquiet';why=`${over.map(c=>SHORT[c.id]||c.name).join(', ')} : quota dépassé.`}
 else if(r>1){mood='inquiet';why=`Tu es au-dessus de ton rythme du jour (${money(pace)}).`}
-else if(r<.7){mood='rayonnant';why=done?'Semaine bien sous ton budget.':'Tu es bien sous ton rythme. Il est aux anges.'}
+else if(r<.7){mood='rayonnant';why=done?'Semaine bien sous ton budget.':'Tu es bien sous ton rythme. Elle est aux anges.'}
 else if(r<.9){mood='content';why=done?'Semaine dans ton budget.':'Tu es dans ton rythme. Continue comme ça.'}
 else{mood='neutre';why=done?'Semaine juste à ton budget.':'Tu frôles ton rythme. Doucement sur les prochains achats.'}
 return{start,end,budget,by,days,total,pace,frac,done,mood,why,pct:budget?total/budget:0}}
@@ -249,7 +249,7 @@ function vRecap(){const t=today(),cur=monday(t);let first=cur;S.pays.forEach(p=>
 const weeks=[];for(let d=new Date(cur);d>=first;d=addDays(d,-7))weeks.push(weekData(new Date(d),t));
 const done=weeks.filter(w=>w.done);const cnt={rayonnant:0,content:0,neutre:0,inquiet:0,malade:0};done.forEach(w=>cnt[w.mood]++);
 const avg=done.length?done.reduce((a,w)=>a+w.total,0)/done.length:0;
-const lab={rayonnant:'Rayonnant',content:'Content',neutre:'Neutre',inquiet:'Inquiet',malade:'Malade'};
+const lab={rayonnant:'Rayonnante',content:'Contente',neutre:'Neutre',inquiet:'Inquiète',malade:'Malade'};
 return header('RÉCAP',`Humeur de fin de semaine · ${done.length} semaine${done.length>1?'s':''} terminée${done.length>1?'s':''}`)+
 `<section class="counts">${Object.keys(cnt).map(m=>`<div>${sprite(m,40)}<span class="px" style="font-size:12px">${cnt[m]}</span><span>${lab[m]}</span></div>`).join('')}</section>`+
 (done.length?`<div class="row" style="margin-top:16px"><span class="grow" style="color:var(--sub)">Moyenne par semaine</span><b>${money(avg)} sur ${money(done[0].budget)}</b></div>`:`<p class="empty">Ta première humeur de fin de semaine arrive dimanche soir.</p>`)+
@@ -311,14 +311,14 @@ sh.addEventListener('click',e=>{if(e.target===sh||e.target.closest('[data-close]
 /* ---------- aide ---------- */
 function vAide(){const tw=S.quotas.weekly.reduce((a,c)=>a+(+c.amt||0),0);
 const MD=[['rayonnant','Moins de 70 % de ton rythme du jour.'],['content','Entre 70 et 90 % de ton rythme.'],['neutre','Entre 90 et 100 % : tu frôles ton rythme.'],['inquiet','Au-dessus de ton rythme, ou un poste a dépassé son quota.'],['malade',`Budget de la semaine (${money(tw)}) dépassé.`]];
-const steps=[['Ajoute chaque paiement','Photo du reçu si tu veux, montant tapé à la main, poste choisi.'],['Une jauge par semaine',`Du lundi au dimanche : épicerie, restos, essence, shopping, parking. ${money(tw)} en tout.`],['Ton perso suit ton rythme','Chaque jour, il compare ce que tu as dépensé à ce que tu devrais avoir dépensé à ce jour. Lundi et mardi, tu as la marge d’un mercredi pour la grosse épicerie.'],['Dimanche soir, c’est figé','L’humeur de la semaine part dans le Récap. Lundi, tout repart à zéro.']];
+const steps=[['Ajoute chaque paiement','Photo du reçu si tu veux, montant tapé à la main, poste choisi.'],['Une jauge par semaine',`Du lundi au dimanche : épicerie, restos, essence, shopping, parking. ${money(tw)} en tout.`],['Ta Tama suit ton rythme','Chaque jour, elle compare ce que tu as dépensé à ce que tu devrais avoir dépensé à ce jour. Lundi et mardi, tu as la marge d’un mercredi pour la grosse épicerie.'],['Dimanche soir, c’est figé','L’humeur de la semaine part dans le Récap. Lundi, tout repart à zéro.']];
 return `<div class="top"><span class="tag">COMMENT ÇA MARCHE</span><button class="iconbtn" id="closeHelp" aria-label="Fermer">${ic('x')}</button></div>
-<section class="lcd">${sprite('content',64)}<p style="margin:0"><b>Ton perso vit de ton budget.</b> Plus tu restes sous ton rythme, mieux il se porte.</p></section>
+<section class="lcd">${sprite('content',64)}<p style="margin:0"><b>Ta Tama vit de ton budget.</b> Plus tu restes sous ton rythme, mieux elle se porte.</p></section>
 <div class="steps">${steps.map(([t,d],i)=>`<div><b class="n">${i+1}</b><span><b style="font-size:15px">${t}</b><br><span style="font-size:14px">${d}</span></span></div>`).join('')}</div>
 <h2>Ses 5 humeurs</h2>${MD.map(([m,d])=>`<div class="row">${sprite(m,40,0,'minisp')}<span class="grow"><span class="minitag">${MOODS[m].l}</span> <span style="display:inline-flex;gap:2px;vertical-align:middle">${[0,1,2,3,4].map(i=>heart(i<MOODS[m].h)).join('')}</span><small style="font-size:13px;margin-top:4px;color:var(--ink)">${d}</small></span></div>`).join('')}
-<p class="hint">Malade passe avant inquiet. Le trait sur les barres montre ton rythme du jour.</p>
+<p class="hint">Malade passe avant inquiète. Le trait sur les barres montre ton rythme du jour.</p>
 <h2>À savoir</h2><div style="display:flex;flex-direction:column;gap:10px;font-size:14px">
-<div>${picon('cils',18)} <b>Rendez-vous réguliers</b> (ménage, cils, coiffeur, croquettes) : suivis à part, sur leur propre cycle. Ils ne rendent pas ton perso malade.</div>
+<div>${picon('cils',18)} <b>Rendez-vous réguliers</b> (ménage, cils, coiffeur, croquettes) : suivis à part, sur leur propre cycle. Ils ne rendent pas ta Tama malade.</div>
 <div>${picon('shopping',18)} <b>Taxes</b> : l’onglet Taxes calcule le prix à la caisse avant d’acheter.</div>
 <div>${picon('parking',18)} <b>Tes données</b> restent sur ton iPhone. Sauvegarde-les dans Quotas › Sauvegarder.</div></div>`}
 
